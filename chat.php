@@ -1,4 +1,3 @@
-
 <?php
 
 ini_set('display_errors', '1');
@@ -209,8 +208,21 @@ try {
 
             $handler = $toolRegistry[$functionName]['handler'];
 
-            $result = $handler($arguments);
-       
+            try {
+                $result = [
+                    'success' => true,
+                    'data' => $handler($arguments),
+                ];
+            } catch (InvalidArgumentException $e) {
+                $result = [
+                    'success' => false,
+                    'error' => [
+                        'code' => 'INVALID_ARGUMENT',
+                        'message' => $e->getMessage(),
+                    ],
+                ];
+            }
+
             $functionResults[] = [
                 'type' => 'function_result',
                 'name' => $functionName,
@@ -280,7 +292,6 @@ try {
     if ($outputText === '') {
         throw new RuntimeException('No text returned from AI');
     }
-
 } catch (Throwable $e) {
 
     http_response_code(500);
@@ -310,36 +321,37 @@ try {
 
 <body>
 
-<main class="chat-container">
+    <main class="chat-container">
 
-    <header class="chat-header">
-        <h1>My AI Assistant</h1>
-        <p>Powered by Gemini</p>
-    </header>
+        <header class="chat-header">
+            <h1>My AI Assistant</h1>
+            <p>Powered by Gemini</p>
+        </header>
 
-    <section class="chat-messages">
+        <section class="chat-messages">
 
-        <div class="message user">
-            <?= htmlspecialchars(
-                $message,
-                ENT_QUOTES,
-                'UTF-8'
-            ) ?>
-        </div>
+            <div class="message user">
+                <?= htmlspecialchars(
+                    $message,
+                    ENT_QUOTES,
+                    'UTF-8'
+                ) ?>
+            </div>
 
-        <div class="message assistant">
-            <?= htmlspecialchars(
-                $outputText,
-                ENT_QUOTES,
-                'UTF-8'
-            ) ?>
-        </div>
+            <div class="message assistant">
+                <?= htmlspecialchars(
+                    $outputText,
+                    ENT_QUOTES,
+                    'UTF-8'
+                ) ?>
+            </div>
 
-    </section>
+        </section>
 
-    <a href="index.php">New message</a>
+        <a href="index.php">New message</a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

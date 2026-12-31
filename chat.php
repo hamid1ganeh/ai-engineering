@@ -22,6 +22,14 @@ if ($message === '') {
     exit('Message cannot be empty');
 }
 
+$requestId = bin2hex(random_bytes(8));
+$logEntry = [
+    'event' => 'user_request',
+    'request_id' => $requestId,
+];
+
+error_log(json_encode($logEntry));
+
 // --------------------------------------------------
 // 3. Get API key
 // --------------------------------------------------
@@ -208,6 +216,11 @@ try {
 
             $handler = $toolRegistry[$functionName]['handler'];
 
+            error_log(json_encode(['event' => 'tool_call',
+                                    'request_id' => $requestId,
+                                    'tool' => $functionName,
+                                ]));
+
             try {
                 $result = [
                     'success' => true,
@@ -221,6 +234,20 @@ try {
                         'message' => $e->getMessage(),
                     ],
                 ];
+            }
+
+            if (
+                in_array($functionName, ['get_current_date', 'add_days_to_date'], true)
+                && $result['success']
+            ) {
+                error_log(json_encode([
+                    'event' => 'tool_result',
+                    'request_id' => $requestId,
+                    'tool' => $functionName,
+                    'date' => $result['data']['date'],
+                    'day' => $result['data']['day'],
+                    'persian_date' => $result['data']['persian_date'],
+                ]));
             }
 
             $functionResults[] = [
